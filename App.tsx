@@ -51,6 +51,22 @@ const App: React.FC = () => {
     localStorage.setItem('lapua-logistics-presets', JSON.stringify(presets));
   }, [presets]);
 
+  // Recent Addresses State - Lazy load from sessionStorage for current session
+  const [recentAddresses, setRecentAddresses] = useState<string[]>(() => {
+    try {
+      const saved = sessionStorage.getItem('lapua-logistics-recent');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      console.error("Failed to load recent", e);
+      return [];
+    }
+  });
+
+  // Auto-save recent addresses to SessionStorage whenever they change
+  useEffect(() => {
+    sessionStorage.setItem('lapua-logistics-recent', JSON.stringify(recentAddresses));
+  }, [recentAddresses]);
+
   const handleAddPreset = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPresetName.trim() || !newPresetAddress.trim()) return;
@@ -101,6 +117,12 @@ const App: React.FC = () => {
   // Handlers
   const handleAddWaypoint = (wp: Waypoint) => {
     setWaypoints(prev => [...prev, wp]);
+    
+    // Add to recent addresses (avoid duplicates, keep last 10)
+    setRecentAddresses(prev => {
+        const withoutCurrent = prev.filter(addr => addr !== wp.name);
+        return [wp.name, ...withoutCurrent].slice(0, 10);
+    });
   };
 
   const handleRemoveWaypoint = (id: string) => {
@@ -270,7 +292,15 @@ const App: React.FC = () => {
             
             {/* Search */}
             <div>
-              <h2 className="text-sm font-bold font-serif mb-2 uppercase">Lisää kohde</h2>
+              <h2 className="text-sm font-bold font-serif mb-2 uppercase flex items-center gap-1">
+                Lisää kohde 
+                <span 
+                  className="text-gray-400 text-xs font-normal cursor-help ml-1 border border-gray-300 rounded-full w-4 h-4 flex items-center justify-center bg-gray-50"
+                  title="Kirjoita osoite ja paina Enter. Voit myös klikata karttaa lisätäksesi pisteen."
+                >
+                  ?
+                </span>
+              </h2>
               <form onSubmit={handleSearch} className="flex gap-2 mb-2">
                 <input 
                   type="text" 
@@ -308,11 +338,26 @@ const App: React.FC = () => {
                       ))}
                    </div>
                  )}
+
+                 {recentAddresses.length > 0 && (
+                     <div className="mt-3">
+                        <div className="text-[10px] font-mono uppercase text-gray-500 mb-1 font-bold">Väliaikaiset (Tämä sessio)</div>
+                        <div className="flex flex-wrap gap-1">
+                           {recentAddresses.map(addr => (
+                              <button
+                                  key={addr}
+                                  onClick={() => performSearchAndAdd(addr)}
+                                  disabled={isSearching}
+                                  className="text-[10px] font-serif border border-gray-300 bg-white px-2 py-0.5 hover:border-black hover:bg-gray-50 transition-colors text-left max-w-full truncate disabled:opacity-50 flex-1 min-w-[120px]"
+                                  title={addr}
+                              >
+                                  + {addr}
+                              </button>
+                           ))}
+                        </div>
+                     </div>
+                 )}
               </div>
-              
-              <p className="text-xs text-gray-500 font-serif italic mt-2">
-                *Kirjoita osoite ja paina Enter. Voit myös klikata karttaa lisätäksesi pisteen.
-              </p>
             </div>
           </div>
 
