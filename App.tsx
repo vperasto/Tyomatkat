@@ -234,6 +234,28 @@ const App: React.FC = () => {
     alert("Reitti kopioitu leikepöydälle!");
   };
 
+  const openInGoogleMaps = () => {
+    if (waypoints.length === 0) return;
+
+    if (waypoints.length === 1) {
+        const wp = waypoints[0];
+        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(wp.name)}`, '_blank');
+        return;
+    }
+
+    const origin = encodeURIComponent(waypoints[0].name);
+    const destination = encodeURIComponent(waypoints[waypoints.length - 1].name);
+    
+    let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+    
+    if (waypoints.length > 2) {
+        const wpNames = waypoints.slice(1, -1).map(wp => encodeURIComponent(wp.name)).join('|');
+        url += `&waypoints=${wpNames}`;
+    }
+
+    window.open(url, '_blank');
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-[#f4f4f4] text-black">
       
@@ -398,14 +420,24 @@ const App: React.FC = () => {
             </div>
           </div>
           
-          <Button 
-            onClick={copyToClipboard} 
-            disabled={!routeData || loadingRoute} 
-            className="w-full"
-            variant="primary"
-          >
-            {loadingRoute ? "LASKETAAN..." : "[KOPIOI REITTI]"}
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button 
+              onClick={copyToClipboard} 
+              disabled={!routeData || loadingRoute} 
+              className="w-full"
+              variant="primary"
+            >
+              {loadingRoute ? "LASKETAAN..." : "[KOPIOI REITTI]"}
+            </Button>
+            <Button 
+              onClick={openInGoogleMaps} 
+              disabled={!routeData || loadingRoute} 
+              className="w-full"
+              variant="secondary"
+            >
+              [AVAA GOOGLE MAPSISSA]
+            </Button>
+          </div>
         </div>
       </aside>
 
