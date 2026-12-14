@@ -92,9 +92,12 @@ const App: React.FC = () => {
 
   // Calculate Route Effect
   useEffect(() => {
+    let cancelled = false;
+
     const getRoute = async () => {
       if (waypoints.length < 2) {
         setRouteData(null);
+        setLoadingRoute(false);
         return;
       }
       setLoadingRoute(true);
@@ -102,8 +105,10 @@ const App: React.FC = () => {
       const coords = waypoints.map(wp => wp.coords);
       const data = await fetchRoute(coords);
       
-      setRouteData(data);
-      setLoadingRoute(false);
+      if (!cancelled) {
+        setRouteData(data);
+        setLoadingRoute(false);
+      }
     };
 
     // Debounce slightly to prevent thrashing
@@ -111,7 +116,10 @@ const App: React.FC = () => {
       getRoute();
     }, 500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [waypoints]);
 
   // Handlers

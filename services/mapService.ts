@@ -1,4 +1,5 @@
 import { Coordinates, RouteSummary } from "../types";
+import { OPENROUTESERVICE_API_KEY } from "../constants";
 
 interface NominatimResult {
     display_name: string;
@@ -73,14 +74,15 @@ export const fetchRoute = async (waypoints: Coordinates[]): Promise<RouteSummary
 
   const coords = waypoints.map(wp => [wp.lng, wp.lat]);
 
-  const url = "https://api.openrouteservice.org/v2/directions/driving-car/geojson";
+  const url = "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson";
 
   try {
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImY0ODJmOGM4NDMwZTQyMjViODI0MTc4ZjdhMzY5YTMyIiwiaCI6Im11cm11cjY0In0="
+        "Accept": "application/json, application/geo+json",
+        "Authorization": OPENROUTESERVICE_API_KEY
       },
       body: JSON.stringify({
         coordinates: coords,
@@ -102,8 +104,8 @@ export const fetchRoute = async (waypoints: Coordinates[]): Promise<RouteSummary
 
     const feature = data.features[0];
 
-    const distance = feature.properties.summary.distance;
-    const duration = feature.properties.summary.duration;
+    const distance = feature.properties?.summary?.distance ?? 0;
+    const duration = feature.properties?.summary?.duration ?? 0;
 
     const geometry = feature.geometry.coordinates.map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
