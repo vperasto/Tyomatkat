@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MapComponent } from './components/MapComponent';
 import { Button } from './components/Button';
 import { Modal } from './components/Modal';
@@ -26,6 +26,18 @@ const App: React.FC = () => {
 
   // Clear Confirmation State
   const [confirmClear, setConfirmClear] = useState(false);
+
+  // Copy Feedback State
+  const [copied, setCopied] = useState(false);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Modal States
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -251,17 +263,27 @@ const App: React.FC = () => {
     setIsSearching(false);
   };
 
-  const copyToClipboard = () => {
+  const copyToClipboard = async () => {
     const routeNames = waypoints.map(wp => {
         const lapuaRegex = /,\s*Lapua$/i;
         if (lapuaRegex.test(wp.name)) {
             return wp.name.replace(lapuaRegex, '');
         }
         return wp.name;
-    }).join(' -> ');
+    }).join(', ');
 
-    navigator.clipboard.writeText(routeNames);
-    alert("Reitti kopioitu leikepöydälle!");
+    try {
+      await navigator.clipboard.writeText(routeNames);
+      setCopied(true);
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy route", err);
+    }
   };
 
   const openInGoogleMaps = () => {
@@ -477,10 +499,31 @@ const App: React.FC = () => {
             <Button 
               onClick={copyToClipboard} 
               disabled={!routeData || loadingRoute} 
-              className="w-full"
+              className={`w-full transition-colors ${copied ? "!bg-emerald-50 !border-emerald-600 !text-emerald-700" : ""}`}
               variant="primary"
             >
-              {loadingRoute ? "LASKETAAN..." : "[KOPIOI REITTI]"}
+              {loadingRoute ? (
+                "LASKETAAN..."
+              ) : copied ? (
+                <span className="flex items-center justify-center gap-1.5 text-emerald-700">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                    className="w-4 h-4 text-emerald-600"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  [KOPIOITU!]
+                </span>
+              ) : (
+                "[KOPIOI REITTI]"
+              )}
             </Button>
             <Button 
               onClick={openInGoogleMaps} 
